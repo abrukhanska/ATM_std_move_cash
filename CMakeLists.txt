@@ -12,14 +12,11 @@ else()
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-include(FetchContent)
+add_library(picosha2 INTERFACE)
+target_include_directories(picosha2 INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/deps/picosha2")
 
-FetchContent_Declare(
-    picosha2
-    GIT_REPOSITORY https://github.com/okdshin/PicoSHA2.git
-    GIT_TAG 161cb3fc4170fa7a3eca9e582cebd27cc4d1fe29
-)
-FetchContent_MakeAvailable(picosha2)
+add_library(sqlite3 STATIC "${CMAKE_CURRENT_SOURCE_DIR}/deps/sqlite3/sqlite3.c")
+target_include_directories(sqlite3 PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/deps/sqlite3")
 
 enable_testing()
 
