@@ -54,51 +54,78 @@
 
 ## Вимоги та залежності
 
-- **CMake 3.20+**.
-- Компілятор з підтримкою **C++20**: MSVC (Visual Studio 2022), GCC або Clang.
-- На Windows для наведених команд — **Visual Studio 2022 Developer PowerShell** і **Ninja** (`Ninja Multi-Config`).
-- **Git** для отримання PicoSHA2 через CMake `FetchContent`.
-- **Підключення до інтернету при первинній конфігурації** або заздалегідь заповнений кеш `FetchContent`: CMake завантажує PicoSHA2 та вихідний архів SQLite.
+- **CMake 3.20+** та компілятор із підтримкою **C++20**: MSVC (Visual Studio 2022), GCC або Clang.
+- Для основного способу збірки на Windows — **Visual Studio 2022** з установленим компонентом *Desktop development with C++* та **Visual Studio 2022 Developer PowerShell**. Окремо встановлювати Ninja для цього способу **не потрібно**.
+- Для Linux / macOS — компілятор C++20 і стандартний інструмент збірки (Make або Ninja, залежно від вибраного генератора).
 - Термінал із підтримкою ANSI-послідовностей бажаний для кольорового оформлення.
-- **Часовий пояс середовища має відповідати Києву.** Це важливо для добового ліміту зняття та перевірок переходів на літній/зимовий час.
+- **Часовий пояс системи має відповідати Києву**: від нього залежать розрахунок добового ліміту зняття і тести переходів на літній/зимовий час.
 
-У кореневому `CMakeLists.txt` **PicoSHA2 закріплено за конкретним Git-комітом**, а в `src/CMakeLists.txt` **SQLite amalgamation — за конкретним URL і SHA-256 архіву**. Таким чином, виправлено ризик рухомої Git-гілки PicoSHA2, на який звернули увагу в рецензії. **Однак залежність першої конфігурації від мережі залишається**: це не повністю автономна збірка. Окремо встановлювати SQLite для стандартної збірки не потрібно.
+### Локальні залежності та автономна збірка
+
+Усі сторонні бібліотеки, потрібні для стандартної збірки, уже включено до репозиторію:
+
+| Бібліотека | Файли у проєкті | Використання |
+| --- | --- | --- |
+| **SQLite3** | `deps/sqlite3/sqlite3.c`, `deps/sqlite3/sqlite3.h` | Локальне збереження карток, рахунків, касет і журналу в `atm.db`. |
+| **PicoSHA2** | `deps/picosha2/picosha2.h` | Реалізація SHA-256, яку використовує `PinHasher`. |
+
+Кореневий `CMakeLists.txt` створює локальну статичну бібліотеку `sqlite3` із `deps/sqlite3/sqlite3.c` та інтерфейсну ціль `picosha2` для заголовка в `deps/picosha2/`. Ці залежності підключаються до відповідних шарів у `src/CMakeLists.txt`.
+
+**`FetchContent` і завантаження SQLite/PicoSHA2 з мережі більше не використовуються.** Для конфігурації та збірки з повного репозиторію інтернет не потрібен, якщо CMake, компілятор і засоби збірки вже встановлені. Git потрібен лише для роботи з репозиторієм, а **не для завантаження бібліотек під час CMake-збірки**. Сама консольна програма також працює з локальною SQLite й не звертається до віддаленого банківського API.
 
 ## Збірка та запуск
 
-> Команди виконуються **з кореня репозиторію**, де лежить головний `CMakeLists.txt`. Не змішуйте різні генератори CMake в одній і тій самій папці `build/`.
+> Усі команди потрібно виконувати **з кореня репозиторію**, де розміщено головний `CMakeLists.txt`. Не запускайте повторну конфігурацію з іншим генератором у тому самому каталозі збірки: створіть новий каталог.
 
 ### Windows — Visual Studio 2022 Developer PowerShell
 
-Виконайте кожну команду **після завершення попередньої**:
+Це основний перевірений спосіб для **MSVC x64**. Відкрийте *Visual Studio 2022 Developer PowerShell* у корені проєкту й виконуйте команди послідовно:
 
 ```powershell
-cmake -S . -B build -G "Ninja Multi-Config"
-cmake --build build --config Debug --parallel
-ctest --test-dir build -C Debug --output-on-failure
-cmake --build build --config Release --parallel
-ctest --test-dir build -C Release --output-on-failure
+# Нова конфігурація, яка не зачіпає попередні build-* каталоги.
+cmake -S . -B out\build-deps-offline -G "Visual Studio 17 2022" -A x64
+
+# Debug: побудова всього проєкту та запуск усіх CTest-перевірок.
+cmake --build out\build-deps-offline --config Debug --parallel 4
+ctest --test-dir out\build-deps-offline -C Debug --output-on-failure
+
+# Release: побудова та повторне тестування.
+cmake --build out\build-deps-offline --config Release --parallel 4
+ctest --test-dir out\build-deps-offline -C Release --output-on-failure
 ```
 
-Після збирання запуск Debug:
+Після успішної збірки виконувані файли розміщені тут:
+
+| Конфігурація | Програма |
+| --- | --- |
+| **Debug** | `out\build-deps-offline\src\Debug\atm_main.exe` |
+| **Release** | `out\build-deps-offline\src\Release\atm_main.exe` |
+
+Запуск із кореня проєкту (файл `atm.db` створюватиметься в **поточній робочій папці**):
 
 ```powershell
-.\build\src\Debug\atm_main.exe
+.\out\build-deps-offline\src\Debug\atm_main.exe
+# Або замість Debug:
+.\out\build-deps-offline\src\Release\atm_main.exe
 ```
 
-Або Release:
+Альтернативно, якщо встановлено Ninja, можна використовувати `Ninja Multi-Config`, **але в окремому каталозі**:
 
 ```powershell
-.\build\src\Release\atm_main.exe
+cmake -S . -B out\build-ninja -G "Ninja Multi-Config"
+cmake --build out\build-ninja --config Debug --parallel 4
+ctest --test-dir out\build-ninja -C Debug --output-on-failure
+cmake --build out\build-ninja --config Release --parallel 4
+ctest --test-dir out\build-ninja -C Release --output-on-failure
 ```
 
-Альтернатива з генератором Visual Studio: `cmake -S . -B build -G "Visual Studio 17 2022"`, потім `cmake --build build --config Debug` або `Release`. Використовуйте цю альтернативу **лише в новому/очищеному каталозі збірки**, не поверх наявної конфігурації Ninja.
+Для генераторів **Visual Studio** та **Ninja Multi-Config** конфігурація вибирається через `--config Debug` / `--config Release`, а не через `CMAKE_BUILD_TYPE`.
 
-**Часовий пояс Windows:** в налаштуваннях дати та часу Windows виберіть часовий пояс Києва з автоматичним переходом на літній/зимовий час. Середовище перевіряється окремим тестом `atm_environment_tests`.
+**Часовий пояс Windows:** у параметрах дати й часу виберіть часовий пояс Києва з урахуванням переходів на літній/зимовий час. Це окремо перевіряє `atm_environment_tests`.
 
 ### Linux / macOS
 
-Потрібні CMake, компілятор C++20, Git та стандартний засіб збирання (Make або Ninja — залежно від генератора):
+Потрібні CMake, компілятор C++20 та інструмент збірки (Make/Ninja). Для одноконфігураційного генератора:
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -107,22 +134,30 @@ TZ=Europe/Kyiv ctest --test-dir build --output-on-failure
 TZ=Europe/Kyiv ./build/src/atm_main
 ```
 
-Тут показано **одноконфігураційну** збірку. На відміну від Windows-команд вище, виконуваний файл не лежить у підкаталозі `Release/`.
+Для Debug створіть **окремий** каталог, наприклад `build-debug`, із параметром `-DCMAKE_BUILD_TYPE=Debug`. На відміну від генераторів Visual Studio, виконуваний файл тут не лежить в окремому підкаталозі `Release/`.
 
 ### Чиста демонстраційна база без втрати наявних даних
 
-`atm.db` створюється **в поточному робочому каталозі**, а не обов'язково поряд із виконуваним файлом. Для захисту зручно запустити банкомат в окремій новій папці. У Windows PowerShell із кореня проєкту, **після Debug-збірки**:
+Програма відкриває `atm.db` у **поточній робочій теці**, а не за розташуванням `.exe`. Щоб продемонструвати її на чистій базі та не змінити вже наявну `atm.db`, із кореня проєкту після збірки виконайте в PowerShell:
 
 ```powershell
-$exe = (Resolve-Path ".\build\src\Debug\atm_main.exe").Path
-$demo = Join-Path (Split-Path (Get-Location).Path -Parent) ("ATM_demo_" + (Get-Date -Format "yyyyMMdd_HHmmss"))
+$exe = (Resolve-Path ".\out\build-deps-offline\src\Debug\atm_main.exe").Path
+$demo = Join-Path $env:TEMP ("ATM_demo_" + (Get-Date -Format "yyyyMMdd_HHmmss"))
 New-Item -ItemType Directory -Path $demo | Out-Null
 Push-Location $demo
-& $exe
-Pop-Location
+try { & $exe } finally { Pop-Location }
 ```
 
-Для перевірки збереження даних повторно запустіть `$exe` **із тієї самої `$demo`**, а не з нової папки. Початкова база проєкту не зачіпається.
+Для Release замініть у першій команді `Debug` на `Release`.
+
+У новій порожній теці програма створить нову базу з початковими демонстраційними даними. **Не копіюйте стару `atm.db`, якщо потрібен чистий початковий стан.** Для перевірки збереження змін повторно запустіть `$exe` з **тієї самої** папки `$demo`:
+
+```powershell
+Push-Location $demo
+try { & $exe } finally { Pop-Location }
+```
+
+Це не видаляє і не перезаписує основну базу проєкту.
 
 ## Демонстраційні дані
 
@@ -216,36 +251,38 @@ Pop-Location
 
 ## Автоматизоване тестування
 
-Тести використовують власний мініфреймворк (`tests/support/mini_test.hpp`), не потребують Google Test. CTest виконує **п'ять тестових програм** та **окрему перевірку ST2**. Перевірка самодостатності заголовків `domain/*.hpp` входить **у збірку**, а не є сьомим тестом CTest.
+Тести написано на власному мініфреймворку (`tests/support/mini_test.hpp`); Google Test не потрібен. CTest запускає **п'ять тестових програм** і **одну окрему архітектурну перевірку ST2**. Компіляція `domain/*.hpp` незалежними одиницями трансляції — це перевірка **під час збірки**, а не сьомий тест CTest.
 
-| Набір | Пройдені тестові випадки за наданим протоколом |
-| --- | ---: |
-| `atm_domain_tests` | 120 / 120 |
-| `atm_environment_tests` | 2 / 2 |
-| `atm_application_tests` | 129 / 129 |
-| `atm_infrastructure_tests` | 46 / 46 |
-| `atm_presentation_tests` | 93 / 93 |
-| **Разом** | **390 / 390** |
-| `atm_st2_check` | **Passed** |
-| **CTest** | **6 / 6** |
+На перевіреній версії проєкту в Windows (Visual Studio 2022/MSVC) отримано такий результат **для обох конфігурацій — Debug і Release**:
 
-Наведені результати підтверджують виконання тестів у конфігураціях **Debug** і **Release** за наданими протоколами, але не означають відсутності будь-яких можливих дефектів.
+| Набір | Debug | Release |
+| --- | ---: | ---: |
+| `atm_domain_tests` | 120 / 120 | 120 / 120 |
+| `atm_environment_tests` | 2 / 2 | 2 / 2 |
+| `atm_application_tests` | 129 / 129 | 129 / 129 |
+| `atm_infrastructure_tests` | 46 / 46 | 46 / 46 |
+| `atm_presentation_tests` | 93 / 93 | 93 / 93 |
+| **Усього тестових випадків** | **390 / 390** | **390 / 390** |
+| `atm_st2_check` | Passed | Passed |
+| **CTest** | **6 / 6** | **6 / 6** |
 
-Короткий запуск CTest:
+Загальні результати підтверджують проходження перевірених тестів; вони не гарантують відсутності абсолютно всіх дефектів.
 
-```powershell
-ctest --test-dir build -C Debug --output-on-failure
-ctest --test-dir build -C Release --output-on-failure
-```
-
-Детальний протокол із назвами кожного тесту:
+Короткий вивід CTest:
 
 ```powershell
-ctest --test-dir build -C Debug -V --output-log debug.log
-ctest --test-dir build -C Release -V --output-log release.log
+ctest --test-dir out\build-deps-offline -C Debug --output-on-failure
+ctest --test-dir out\build-deps-offline -C Release --output-on-failure
 ```
 
-**Спочатку обов'язково зберіть потрібну конфігурацію** (`cmake --build build --config Debug` або `Release`), інакше CTest може не знайти виконувані файли або запустити старі збірки.
+**Детальний вивід** із назвами кожного тестового випадку й записом протоколів у файли:
+
+```powershell
+ctest --test-dir out\build-deps-offline -C Debug -V --output-log debug-tests.log
+ctest --test-dir out\build-deps-offline -C Release -V --output-log release-tests.log
+```
+
+Зберігайте протоколи за потреби; `*.log` уже зазначено в `.gitignore`. Перед запуском CTest обов'язково зберіть відповідну конфігурацію, інакше тести можуть не знайти виконувані файли.
 
 Основні групи перевірок: W1–W4 (зняття й ліміт), W3 (`planDispense` та незалежний еталон), D1 (внесення), TR1–TR2 (переказ), P1 (платежі), SV1–SV5 (службовий режим), X1–X3 (відкати, транзакції та БД), X4 (збої друку), SEC1 (чутливі дані), ST2 (прямі залежності).
 
@@ -278,39 +315,50 @@ ctest --test-dir build -C Release -V --output-log release.log
 
 ```text
 .
-├── CMakeLists.txt                 # C++20, PicoSHA2 через FetchContent
+├── CMakeLists.txt                 # C++20 і локальні цілі picosha2, sqlite3
 ├── README.md
+├── deps/                          # Сторонні залежності — без FetchContent
+│   ├── picosha2/
+│   │   └── picosha2.h
+│   └── sqlite3/
+│       ├── sqlite3.c
+│       └── sqlite3.h
 ├── src/
-│   ├── CMakeLists.txt             # SQLite та складання шарів
-│   ├── main.cpp                   # композиція об'єктів, AtmMachine::run()
-│   ├── domain/                   # сутності, значення, IStorage, Transaction
-│   ├── application/              # сервіси та бізнес-правила
-│   │   └── detail/               # спільні перевірки доступу
-│   ├── infrastructure/sql/       # Database, репозиторії, stmt.hpp, seed
-│   └── presentation/             # стани, консоль, діалоги, чек, підтримка
+│   ├── CMakeLists.txt             # Складання чотирьох шарів та atm_main
+│   ├── main.cpp                   # Компонування об'єктів, AtmMachine::run()
+│   ├── domain/                    # Сутності, Money, BanknoteSet, IStorage, Transaction
+│   ├── application/               # Сервіси та бізнес-правила
+│   │   └── detail/                # Спільні перевірки доступу
+│   ├── infrastructure/sql/        # Database, репозиторії, stmt.hpp, seed
+│   └── presentation/              # Стани, консоль, діалоги, чек, підтримка
 ├── tests/
 │   ├── domain/
 │   ├── application/
 │   ├── infrastructure/sql/
 │   ├── presentation/
-│   └── support/                  # mini_test, TestStorage, фікстури
-└── docs/                         # Т1, Т2, ТFin
+│   └── support/                   # mini_test, TestStorage, фікстури
+└── docs/                          # Т1, Т2, ТFin та інші матеріали
 ```
+
+Папки збірки `build/`, `out/`, робоча база `atm.db` та журнали `*.log` виключені з Git через `.gitignore`.
 
 ## Типові проблеми під час запуску
 
-| Симптом | Перевірте |
+| Симптом | Що перевірити |
 | --- | --- |
-| `No tests were found` | Чи виконано успішну конфігурацію CMake (`cmake -S . -B build ...`), чи тестуєте правильний каталог. |
-| `Could not find executable` у CTest | Чи зібрано **саме цю** конфігурацію (`Debug`/`Release`) перед запуском тестів. |
-| Завантаження PicoSHA2/SQLite завершується помилкою | Інтернет, Git, доступ до GitHub і sqlite.org, проксі; під час першого `FetchContent` мережа потрібна. |
-| `atm_environment_tests` падає на Windows | Системний часовий пояс і автоматичне переведення часу мають відповідати Києву. |
-| Після запуску баланс уже змінений або не працює `1234` | Ви повторно відкрили існуючу `atm.db`. Використайте окрему чисту демонстраційну теку. |
-| Зняти готівку неможливо відразу після першого запуску | Початкові касети порожні; спочатку виконайте `Load cash` службовою карткою. |
-| Кольорові рамки відображаються некоректно | Використовуйте термінал із підтримкою ANSI. |
-| Повідомлення `ATM fatal error` або помилка відкриття сховища | Перевірте права запису у поточній теці та цілісність/доступність `atm.db`; не змінюйте її під час роботи програми. |
+| `No tests were found` | Чи правильно налаштовано CMake і чи CTest виконується з потрібного каталогу збірки, наприклад `out\build-deps-offline`. |
+| `Could not find executable` у CTest | Чи зібрано **саме цю** конфігурацію: `Debug` або `Release`. |
+| `deps/sqlite3/sqlite3.c` / `picosha2.h` не знайдено | Чи повністю скопійовано папку `deps/` разом із оновленими кореневим `CMakeLists.txt` і `src/CMakeLists.txt`. **Інтернет або `FetchContent` тут не потрібні.** |
+| CMake повідомляє про невідповідний генератор | Не запускайте Visual Studio і Ninja поверх однієї папки; створіть новий каталог збірки. |
+| `atm_environment_tests` падає на Windows | Системний часовий пояс і переходи на літній/зимовий час повинні відповідати Києву. |
+| Попередження MSVC `C4389` у `mini_test.hpp` | У тестах порівнюються цілочисельні значення зі знаком і без знака. Це **попередження**, не помилка компіляції. |
+| Після запуску баланс уже змінений або не підходить PIN `1234` | Ви відкрили існуючу `atm.db` з попередніми операціями; запустіть застосунок з окремої порожньої папки. |
+| Зняття готівки відхиляється одразу після першого запуску | Початкові касети порожні; оператор повинен виконати `Load cash`. |
+| Кольори й рамки відображаються неправильно | Використовуйте термінал із підтримкою ANSI-послідовностей. |
+| `ATM fatal error` / помилка відкриття сховища | Перевірте права запису в робочій теці, доступність та цілісність `atm.db`. Не змінюйте базу під час виконання програми. |
 
 ---
 
 **Звіти:** у папці `docs/` містяться окремі документи **Т1 — архітектура**, **Т2 — реалізація та випробування**, **ТFin — опрацювання зауважень рецензентів**. README описує актуальну реалізацію та спосіб її відтворюваної демонстрації; докладні обґрунтування й тести наведено у звітах.
+
 
