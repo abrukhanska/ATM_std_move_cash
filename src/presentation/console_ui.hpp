@@ -10,6 +10,8 @@
 
 namespace atm::presentation {
 
+    int selectInterface(std::istream& in, std::ostream& out);
+
     class ConsoleUi : public IUserInterface {
     private:
         std::istream& in_;

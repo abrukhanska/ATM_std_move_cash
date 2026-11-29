@@ -26,6 +26,19 @@ target_link_libraries(atm_infrastructure PUBLIC atm_domain PRIVATE sqlite3)
 atm_layer(atm_presentation presentation)
 target_link_libraries(atm_presentation PUBLIC atm_application atm_domain)
 
+
+target_include_directories(atm_presentation PRIVATE
+    "${PROJECT_SOURCE_DIR}/deps/httplib"
+)
+
+find_package(Threads REQUIRED)
+target_link_libraries(atm_presentation PRIVATE Threads::Threads)
+
+if(WIN32)
+    target_link_libraries(atm_presentation PRIVATE ws2_32)
+endif()
+
+
 # 5. Main ATM executable
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
     set(ATM_MAIN_SOURCE main.cpp)
@@ -41,4 +54,10 @@ target_link_libraries(atm_main PRIVATE
     atm_infrastructure
     atm_application
     atm_domain
+)
+
+add_custom_command(TARGET atm_main POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${PROJECT_SOURCE_DIR}/ui"
+        "$<TARGET_FILE_DIR:atm_main>/ui"
 )

@@ -303,4 +303,51 @@ namespace atm::presentation {
         }
     }
 
+    // Startup interface selection
+    int selectInterface(std::istream& in, std::ostream& out) {
+
+        out << '\n';
+
+        printBorder(out);
+        printLine(out, "             std::move(cash)");
+        printBorder(out);
+
+        printLine(out, "Select interface:");
+        printMenuItem(out, "[1]", "Console interface");
+        printMenuItem(out, "[2]", "Web interface");
+        printMenuItem(out, "[0]", "Exit", true);
+
+        printBorder(out);
+
+        while (true) {
+
+            out << "  " << LAVENDER << "> " << RESET;
+
+            ensureOutput(out);
+
+            std::string choice;
+
+            if (!std::getline(in, choice)) {
+                return 0;
+            }
+
+            choice = trim(choice);
+
+            if (choice == "0") {
+                return 0;
+            }
+
+            if (choice == "1") {
+                return 1;
+            }
+
+            if (choice == "2") {
+                return 2;
+            }
+
+            out << RED << "Invalid option. Try again."
+                << RESET << '\n';
+        }
+    }
+
 } // namespace atm::presentation

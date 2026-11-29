@@ -1,0 +1,374 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>std::move(cash)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="workspace">
+
+        <!-- LEFT PANEL: BANK CARDS -->
+
+        <aside class="wallet">
+
+            <div class="section-heading">
+                <span class="eyebrow">VIRTUAL WALLET</span>
+                <h2>Your cards</h2>
+                <p>Select a card to insert into the ATM.</p>
+            </div>
+
+            <button class="bank-card alice"
+                    data-number="4000000000000001">
+
+                <div class="card-top">
+                    <span>std::move(cash)</span>
+                    <span>CLIENT</span>
+                </div>
+
+                <div class="chip"></div>
+
+                <div class="card-number">
+                    4000 0000 0000 0001
+                </div>
+
+                <div class="card-bottom">
+                    <span>ALICE</span>
+                </div>
+
+            </button>
+
+            <button class="bank-card bob"
+                    data-number="4000000000000002">
+
+                <div class="card-top">
+                    <span>std::move(cash)</span>
+                    <span>CLIENT</span>
+                </div>
+
+                <div class="chip"></div>
+
+                <div class="card-number">
+                    4000 0000 0000 0002
+                </div>
+
+                <div class="card-bottom">
+                    <span>BOB</span>
+                </div>
+
+            </button>
+
+            <button class="bank-card operator"
+                    data-number="4000000000000003">
+
+                <div class="card-top">
+                    <span>std::move(cash)</span>
+                    <span>SERVICE</span>
+                </div>
+
+                <div class="chip"></div>
+
+                <div class="card-number">
+                    4000 0000 0000 0003
+                </div>
+
+                <div class="card-bottom">
+                    <span>OPERATOR</span>
+                </div>
+
+            </button>
+
+            <div class="wallet-note">
+                These cards are provided for demonstration purposes.
+            </div>
+
+        </aside>
+
+
+        <!-- CENTER: ATM -->
+
+        <div class="atm">
+
+            <header class="atm-header">
+
+                <div class="brand">
+                    <span class="brand-icon">$</span>
+                    <h1>std::move(cash)</h1>
+                </div>
+
+                <span class="status">
+                    <span class="status-dot"></span>
+                    In service
+                </span>
+
+            </header>
+
+            <!-- Screen -->
+
+            <div class="screen-panel">
+
+                <div class="side-buttons">
+                    <button class="physical-button" disabled></button>
+                    <button class="physical-button" disabled></button>
+                    <button class="physical-button" disabled></button>
+                    <button class="physical-button" disabled></button>
+                </div>
+
+                <main class="atm-screen">
+
+                    <div class="screen-top">
+                        ATM TERMINAL
+                    </div>
+
+                    <div class="screen-content" id="screen-content">
+
+                        <div class="card-icon">
+                            <div class="card-stripe"></div>
+                            <div class="card-chip"></div>
+                        </div>
+
+                        <h2>WELCOME TO ATM</h2>
+                        <p>Please insert your card</p>
+
+                        <label for="card-number">Card number</label>
+
+                        <input type="text"
+                               id="card-number"
+                               placeholder="0000 0000 0000 0000"
+                               maxlength="16"
+                               inputmode="numeric"
+                               autocomplete="off">
+
+                        <div id="error-message"></div>
+
+                        <button class="primary-button" id="continue-button">
+                            Continue
+                        </button>
+
+                        <button class="secondary-button" id="cancel-button">
+                            Cancel
+                        </button>
+
+                    </div>
+
+                    <div class="screen-bottom">
+                        SECURE BANKING
+                    </div>
+
+                </main>
+
+                <div class="side-buttons">
+                    <button class="physical-button" disabled></button>
+                    <button class="physical-button" disabled></button>
+                    <button class="physical-button" disabled></button>
+                    <button class="physical-button" disabled></button>
+                </div>
+
+            </div>
+
+            <!-- Physical controls -->
+
+            <div class="control-panel">
+
+                <div class="keypad">
+
+                    <button class="key">1</button>
+                    <button class="key">2</button>
+                    <button class="key">3</button>
+                    <button class="key cancel-key">CANCEL</button>
+
+                    <button class="key">4</button>
+                    <button class="key">5</button>
+                    <button class="key">6</button>
+                    <button class="key clear-key">CLEAR</button>
+
+                    <button class="key">7</button>
+                    <button class="key">8</button>
+                    <button class="key">9</button>
+                    <button class="key enter-key">ENTER</button>
+
+                    <button class="key">00</button>
+                    <button class="key">0</button>
+                    <button class="key">←</button>
+                    <button class="key empty-key" disabled></button>
+
+                </div>
+
+                <div class="hardware">
+
+                    <div class="card-reader">
+
+                        <span class="hardware-label">
+                            INSERT CARD
+                        </span>
+
+                        <div class="card-slot">
+                            <div class="slot-opening"></div>
+                            <div class="inserted-card"></div>
+                        </div>
+
+                        <span class="reader-light"></span>
+
+                    </div>
+
+                    <div class="receipt-reader">
+
+                        <span class="hardware-label">
+                            RECEIPT
+                        </span>
+
+                        <div class="receipt-slot">
+                            <button id="printed-receipt"
+                                    class="printed-receipt"
+                                    title="Click to take receipt"
+                                    hidden>
+                                <strong>std::move(cash)</strong>
+                                <span>TRANSACTION RECEIPT</span>
+                                <i></i>
+                                <i></i>
+                                <i></i>
+                                <span>Click to take</span>
+                            </button>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Cash dispenser -->
+
+            <div class="cash-panel">
+
+                <span class="hardware-label">
+                    CASH DISPENSER
+                </span>
+
+                <div class="cash-slot">
+                    <div class="cash-opening"></div>
+
+                    <div id="dispensed-cash" class="dispensed-cash" hidden>
+
+                        <div class="banknote">
+                            <span>UAH</span>
+                            <strong>₴</strong>
+                            <span>UAH</span>
+                        </div>
+
+                        <div class="banknote">
+                            <span>UAH</span>
+                            <strong>₴</strong>
+                            <span>UAH</span>
+                        </div>
+
+                        <div class="banknote">
+                            <span>UAH</span>
+                            <strong>₴</strong>
+                            <span>UAH</span>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div id="cash-status" class="cash-status"></div>
+
+            </div>
+
+            <footer class="atm-footer">
+                <span>ATM-001</span>
+                <span>std::move(cash)</span>
+                <span>24/7</span>
+            </footer>
+
+        </div>
+
+
+        <!-- RIGHT PANEL -->
+
+        <aside class="assistant-panel">
+
+            <div class="section-heading">
+                <span class="eyebrow">TERMINAL INFORMATION</span>
+                <h2>ATM Assistant</h2>
+                <p>Your interactive banking terminal.</p>
+            </div>
+
+            <div class="info-panel">
+
+                <div class="info-status">
+                    <span class="status-dot"></span>
+                    ATM operational
+                </div>
+
+                <div class="info-divider"></div>
+
+                <h3>How to use</h3>
+
+                <div class="step">
+                    <span class="step-number">01</span>
+                    <span>Select your card</span>
+                </div>
+
+                <div class="step">
+                    <span class="step-number">02</span>
+                    <span>Enter your PIN</span>
+                </div>
+
+                <div class="step">
+                    <span class="step-number">03</span>
+                    <span>Choose an operation</span>
+                </div>
+
+            </div>
+
+            <div class="receipt-panel">
+
+                <h3>Transaction receipt</h3>
+
+                <div class="receipt-placeholder" id="receipt-content">
+
+                    <div class="paper-icon">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                    <strong>No receipt yet</strong>
+
+                    <p>
+                        Your transaction receipt will appear here.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="session-panel">
+
+                <span class="eyebrow">CURRENT SESSION</span>
+
+                <div class="session-status">
+                    <span class="session-dot"></span>
+                    <span id="session-text">Waiting for card</span>
+                </div>
+
+            </div>
+
+            <div class="project-note">
+                <strong>std::move(cash)</strong>
+                <span>ATM Simulator · C++20</span>
+                <span>Local demonstration mode</span>
+            </div>
+
+        </aside>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

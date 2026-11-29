@@ -37,8 +37,11 @@
 #include "presentation/support_channel.hpp"
 #include "presentation/atm_machine.hpp"
 
+#include "presentation/web_ui.hpp"
+
 
 #include <chrono>
+#include <utility>
 
 int main()
 {
@@ -134,13 +137,42 @@ int main()
 
         application::DeviceService device(storage, clock);
 
+      
         // 6. Presentation
-        presentation::ConsoleUi ui(std::cin, std::cout);
 
-        presentation::ConsoleReceiptPrinter printer(std::cout);
+        const int choice = presentation::selectInterface(
+            std::cin, std::cout
+        );
+
+        if (choice == 0) {
+            return 0;
+        }
+
+        std::unique_ptr<presentation::IUserInterface> ui;
+
+        presentation::ConsoleReceiptPrinter consolePrinter(std::cout);
+        presentation::IReceiptPrinter* printer = &consolePrinter;
+
+        if (choice == 1) {
+
+            ui = std::make_unique<presentation::ConsoleUi>(
+                std::cin, std::cout
+            );
+
+        }
+        else {
+
+            auto webUi = std::make_unique<presentation::WebUi>(
+                "ui", 8080
+            );
+
+            printer = webUi.get();
+            ui = std::move(webUi);
+        }
 
         presentation::LoggingSupportChannel support("support.log");
-
+        
+        
         // 7. Context
         presentation::AtmContext ctx(
             auth,
@@ -153,8 +185,8 @@ int main()
             monitoring,
             cardAdministration,
             device,
-            ui,
-            printer,
+            *ui,
+            *printer,
             support,
             clock
         );
