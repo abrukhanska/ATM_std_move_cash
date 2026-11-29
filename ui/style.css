@@ -1295,3 +1295,29 @@ input {
 body {
     padding: 12px 20px;
 }
+
+/* ATM offline */
+
+.atm-offline .status,
+.atm-offline .info-status,
+.atm-offline .session-status,
+.atm-offline .screen-content h2 {
+    color: #f87171;
+}
+
+.atm-offline .status-dot,
+.atm-offline .reader-light,
+.atm-offline .session-dot {
+    background: #f87171;
+    box-shadow: 0 0 10px #f8717180;
+}
+
+.atm-offline .bank-card,
+.atm-offline .keypad {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.atm-offline .screen-content {
+    justify-content: center;
+}

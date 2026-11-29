@@ -60,6 +60,14 @@ async function updateState() {
             state = newState;
             lastRevision = newState.revision;
 
+            document.body.classList.remove("atm-offline");
+
+            document.querySelector(".status").innerHTML =
+                '<span class="status-dot"></span> In service';
+
+            document.querySelector(".info-status").innerHTML =
+                '<span class="status-dot"></span> ATM operational';
+
             renderScreen();
             updateReceipt();
             updateCashDispenser();
@@ -71,6 +79,22 @@ async function updateState() {
         sessionText.textContent = "Disconnected from C++";
         lastRevision = -1;
         state = null;
+
+        document.body.classList.add("atm-offline");
+
+        document.querySelector(".status").innerHTML =
+            '<span class="status-dot"></span> Offline';
+
+        document.querySelector(".info-status").innerHTML =
+            '<span class="status-dot"></span> ATM unavailable';
+
+        screen.replaceChildren();
+
+        addElement("h2", "ATM UNAVAILABLE");
+        addElement("p", "Connection to the ATM server has been lost.");
+        addElement("p", "Please contact technical support.");
+
+        resetCardSelection();
 
     } finally {
 
